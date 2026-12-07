@@ -36,10 +36,21 @@
 
 ## 安装
 
+一行装到 `~/.workbuddy/skills/`：
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/Trictincy/credit-market-assessment/main/install.sh | bash
+```
+
+或者 clone 下来在本地装（不重复下载）：
+
 ```bash
 git clone https://github.com/Trictincy/credit-market-assessment.git
-cp -R credit-market-assessment ~/.workbuddy/skills/
+cd credit-market-assessment && bash install.sh
 ```
+
+`install.sh` 支持 `--force` 覆盖已装版本、`WORKBUDDY_SKILLS_DIR=...` 改安装目录；
+装完会自动做 skill 结构自检，并打印下一步。
 
 作为 WorkBuddy skill 安装后，说「评估一下美国信贷市场压力」或「更新信贷看板」即可触发。
 
@@ -89,6 +100,7 @@ python3 $SK/scripts/publish.py --node-id <node_id> --data data.js --message "周
 
 ```
 SKILL.md                     工作流、维度理由、陷阱、简报格式
+install.sh                   安装脚本（本地 / 远程两路，带结构自检）
 scripts/fetch_weekly.py      9 个数据源 → 16 指标
 scripts/apply_week.py        行合并进 data.js
 scripts/score.py             计分镜像，--self-check 可自检
