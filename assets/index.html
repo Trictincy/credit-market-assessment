@@ -1,0 +1,636 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>美国信贷压力看板 · 非银体系观察矩阵</title>
+<style>
+  :root{
+    --bg:#0a0d12; --card:#12171f; --card2:#171d27; --line:#232b38;
+    --txt:#e8edf5; --mut:#8894a6; --dim:#5d6879;
+    --ok:#2ea043; --watch:#d29922; --warn:#f0883e; --crisis:#f85149;
+    --accent:#58a6ff;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    background:var(--bg); color:var(--txt);
+    font:14px/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC","Helvetica Neue",Arial,sans-serif;
+    -webkit-font-smoothing:antialiased; padding:28px 20px 48px;
+  }
+  .wrap{max-width:1180px;margin:0 auto}
+
+  header{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;flex-wrap:wrap;
+         padding-bottom:18px;border-bottom:1px solid var(--line);margin-bottom:22px}
+  h1{font-size:21px;font-weight:600;letter-spacing:.2px}
+  .sub{color:var(--mut);font-size:12.5px;margin-top:5px}
+  .badge{display:inline-flex;align-items:center;gap:7px;background:rgba(46,160,67,.1);
+         border:1px solid rgba(46,160,67,.32);color:#5fd07a;font-size:12px;
+         padding:5px 11px;border-radius:999px;white-space:nowrap}
+  .dot{width:6px;height:6px;border-radius:50%;background:#5fd07a;box-shadow:0 0 0 3px rgba(95,208,122,.16)}
+
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px 20px}
+  .card h2{font-size:13px;font-weight:600;color:var(--mut);letter-spacing:.4px;margin-bottom:2px}
+  .card .hint{font-size:11.5px;color:var(--dim);margin-bottom:12px}
+
+  .hero{display:grid;grid-template-columns:1.25fr 1fr;gap:16px;margin-bottom:16px}
+  .radar-box{position:relative;height:330px;margin-top:4px}
+
+  .score-row{display:flex;align-items:baseline;gap:12px;margin:6px 0 14px}
+  .score-num{font-size:56px;font-weight:600;line-height:1;letter-spacing:-2px}
+  .score-of{font-size:15px;color:var(--dim)}
+  .score-tag{font-size:14px;font-weight:600;padding:4px 12px;border-radius:999px;margin-left:auto}
+
+  .gauge-wrap{position:relative;margin-bottom:8px}
+  .gauge{height:12px;border-radius:999px;overflow:hidden;display:flex}
+  .gauge i{display:block;height:100%}
+  .gauge .z1{width:25%;background:rgba(46,160,67,.55)}
+  .gauge .z2{width:20%;background:rgba(210,153,34,.55)}
+  .gauge .z3{width:25%;background:rgba(240,136,62,.55)}
+  .gauge .z4{width:30%;background:rgba(248,81,73,.55)}
+  .marker{position:absolute;top:-4px;width:3px;height:20px;background:#fff;border-radius:2px;
+          box-shadow:0 0 8px rgba(255,255,255,.7);transition:left .6s}
+  .gauge-lbl{display:flex;justify-content:space-between;font-size:11px;color:var(--dim);margin-bottom:20px}
+
+  .kv{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-top:1px solid var(--line);font-size:13px}
+  .kv .k{color:var(--mut)}
+  .kv .v{font-variant-numeric:tabular-nums;font-weight:500}
+  .up{color:#f0605a}
+  .dn{color:#4ec97a}
+
+  .dims{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:16px}
+  .dim{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 15px}
+  .dim .n{font-size:12.5px;color:var(--mut);margin-bottom:8px}
+  .dim .s{font-size:26px;font-weight:600;line-height:1;font-variant-numeric:tabular-nums}
+  .dim .bar{height:4px;border-radius:99px;background:var(--card2);margin:10px 0 8px;overflow:hidden}
+  .dim .bar i{display:block;height:100%;border-radius:99px}
+  .dim .t{font-size:11.5px}
+
+  /* ---- 趋势卡 ---- */
+  .trend{margin-bottom:16px}
+  .tr-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap}
+  .seg{display:inline-flex;background:var(--card2);border:1px solid var(--line);border-radius:9px;padding:3px;gap:2px}
+  .seg button{background:none;border:0;color:var(--mut);font:inherit;font-size:12px;
+              padding:5px 13px;border-radius:7px;cursor:pointer;transition:.15s;white-space:nowrap}
+  .seg button:hover{color:var(--txt)}
+  .seg button.on{background:rgba(88,166,255,.16);color:#8dc0ff;font-weight:600}
+  .trend-box{position:relative;height:300px;margin-top:10px}
+
+  .spark-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:12px}
+  .spk{background:var(--card2);border:1px solid var(--line);border-radius:11px;padding:12px 13px 8px}
+  .spk-t{font-size:11.5px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .spk-r{display:flex;align-items:baseline;gap:8px;margin:4px 0 2px}
+  .spk-v{font-size:19px;font-weight:600;font-variant-numeric:tabular-nums;line-height:1.1}
+  .spk-d{font-size:11px;font-variant-numeric:tabular-nums}
+  .spk-c{position:relative;height:52px;margin-top:4px}
+
+  .grid2{display:grid;grid-template-columns:1.3fr 1fr;gap:16px;margin-bottom:16px}
+  .stack-box{position:relative;height:400px;margin-top:6px}
+
+  .thr{margin-bottom:16px}
+  .thr:last-child{margin-bottom:0}
+  .thr .top{display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:7px}
+  .thr .top b{font-weight:600;font-variant-numeric:tabular-nums}
+  .thr .track{height:6px;border-radius:99px;background:var(--card2);overflow:hidden}
+  .thr .track i{display:block;height:100%;border-radius:99px;transition:width .6s}
+  .thr .note{font-size:11px;color:var(--dim);margin-top:6px}
+
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th{text-align:left;font-weight:500;color:var(--dim);font-size:11.5px;letter-spacing:.3px;
+     padding:0 10px 9px 0;border-bottom:1px solid var(--line)}
+  td{padding:10px 10px 10px 0;border-bottom:1px solid rgba(35,43,56,.6);vertical-align:middle}
+  tr:last-child td{border-bottom:none}
+  .grp td{color:var(--accent);font-size:11.5px;font-weight:600;letter-spacing:.5px;
+          padding:16px 0 7px;border-bottom:1px solid var(--line);background:none}
+  .num{font-variant-numeric:tabular-nums;text-align:right;padding-right:16px !important}
+  .ind{color:var(--txt)}
+  .ind small{display:block;color:var(--dim);font-size:11px;margin-top:1px}
+  .pill{display:inline-block;font-size:11.5px;padding:2px 9px;border-radius:999px;white-space:nowrap}
+  .mini{width:56px;height:4px;border-radius:99px;background:var(--card2);display:inline-block;
+        vertical-align:middle;overflow:hidden;margin-left:8px}
+  .mini i{display:block;height:100%}
+
+  .events{display:grid;gap:12px}
+  .ev{display:grid;grid-template-columns:78px 1fr;gap:12px;font-size:12.5px;color:#c3ccd9}
+  .ev .d{color:var(--dim);font-variant-numeric:tabular-nums}
+  .ev .x{padding-left:12px;border-left:1px solid var(--line)}
+
+  footer{margin-top:22px;padding-top:16px;border-top:1px solid var(--line);
+         color:var(--dim);font-size:11.5px;line-height:1.7}
+
+  @media (max-width:900px){
+    .hero,.grid2{grid-template-columns:1fr}
+    .dims{grid-template-columns:repeat(2,1fr)}
+    .spark-grid{grid-template-columns:repeat(2,1fr)}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div>
+      <h1>美国信贷压力看板 · 非银体系观察矩阵</h1>
+      <div class="sub" id="subline">数据截至 —</div>
+    </div>
+    <div class="badge"><span class="dot"></span><span id="upd">自动更新：每周一 08:00</span></div>
+  </header>
+
+  <section class="hero">
+    <div class="card">
+      <h2>五维度压力剖面</h2>
+      <div class="hint">0 = 无压力，100 = 危机级；越靠外代表该维度压力越大</div>
+      <div class="radar-box"><canvas id="radar"></canvas></div>
+    </div>
+
+    <div class="card">
+      <h2>综合信贷压力</h2>
+      <div class="hint">按维度加权合成，权重见页脚</div>
+      <div class="score-row">
+        <span class="score-num" id="comp">—</span>
+        <span class="score-of">/100</span>
+        <span class="score-tag" id="compTag">—</span>
+      </div>
+      <div class="gauge-wrap">
+        <div class="gauge">
+          <i class="z1"></i><i class="z2"></i><i class="z3"></i><i class="z4"></i>
+        </div>
+        <span class="marker" id="marker" style="left:0"></span>
+      </div>
+      <div class="gauge-lbl"><span>正常 0–25</span><span>关注 25–45</span><span>警戒 45–70</span><span>危机 70+</span></div>
+      <div class="kv"><span class="k">最紧的维度</span><span class="v" id="tightest">—</span></div>
+      <div class="kv"><span class="k">最松的维度</span><span class="v" id="loosest">—</span></div>
+      <div class="kv"><span class="k">已触发的阈值</span><span class="v" id="trig">—</span></div>
+      <div class="kv"><span class="k">本周 vs 上周</span><span class="v" id="prevComp">—</span></div>
+    </div>
+  </section>
+
+  <!-- ================= 趋势（显要位置） ================= -->
+  <section class="card trend">
+    <div class="tr-head">
+      <div>
+        <h2>周度趋势</h2>
+        <div class="hint" id="trHint">每周五一个读数；背景色带即 25 / 45 / 70 三档边界</div>
+      </div>
+      <div class="seg">
+        <button class="on" data-v="dims">综合与五维度</button>
+        <button data-v="core">核心指标读数</button>
+      </div>
+    </div>
+
+    <div id="viewDims">
+      <div class="trend-box"><canvas id="trend"></canvas></div>
+    </div>
+
+    <div id="viewCore" hidden>
+      <div class="spark-grid" id="sparks"></div>
+    </div>
+  </section>
+
+  <section class="dims" id="dims"></section>
+
+  <section class="grid2">
+    <div class="card">
+      <h2>资本结构分层：近一月谁在跌</h2>
+      <div class="hint" id="stackHint">按优先级（上）到权益层（下）排列</div>
+      <div class="stack-box"><canvas id="stack"></canvas></div>
+    </div>
+
+    <div class="card">
+      <h2>三个开关：什么时候变成 2008</h2>
+      <div class="hint">全部未触发，进度条为距阈值的距离</div>
+      <div id="thrs"></div>
+      <div class="kv" style="margin-top:18px"><span class="k">判定</span><span class="v" id="verdict" style="color:var(--watch)">—</span></div>
+    </div>
+  </section>
+
+  <section class="card" style="margin-bottom:16px">
+    <h2>指标矩阵</h2>
+    <div class="hint">状态由各指标现值在阈值区间中的位置自动判定，非人工标注</div>
+    <table id="tbl">
+      <thead><tr>
+        <th style="width:30%">指标</th><th style="width:13%">现值</th>
+        <th style="width:12%;text-align:right;padding-right:16px">较上周</th>
+        <th style="width:20%">压力分位</th><th style="width:12%">状态</th><th>说明</th>
+      </tr></thead>
+      <tbody></tbody>
+    </table>
+  </section>
+
+  <section class="card">
+    <h2>近期事件</h2>
+    <div class="hint">驱动本期读数变化的具体事件</div>
+    <div class="events" id="evs"></div>
+  </section>
+
+  <footer id="foot"></footer>
+</div>
+
+<script src="data.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+const D = window.CC_DATA;
+const C = { ok:'#2ea043', watch:'#d29922', warn:'#f0883e', crisis:'#f85149',
+            mut:'#8894a6', dim:'#5d6879', line:'#232b38', accent:'#58a6ff', txt:'#e8edf5' };
+
+/* ================= 数据展开：weeks 是唯一数值来源 ================= */
+const COLS = D.cols;
+const WK = D.weeks.map(r => {
+  const o = { d: r[0] };
+  COLS.forEach((c, i) => o[c] = r[i + 1]);
+  return o;
+});
+const N   = WK.length;
+const CUR = WK[N - 1];
+const PREV = N > 1 ? WK[N - 2] : null;
+const NOTE = D.notes || {};
+
+/* ================= 指标配置 ================= */
+/* dir: +1 表示数值上升＝压力上升；-1 表示数值上升＝压力缓解 */
+const IND = {
+  sofr_iorb:   { name:'SOFR − IORB',            band:[[0,0],[10,60],[25,100]],  dir: 1, fmt:v=>v+'bp' },
+  cp_tbill:    { name:'3M 票据 − 3M 国库券',     band:[[10,0],[50,60],[100,100]],dir: 1, fmt:v=>v+'bp' },
+  srf:         { name:'常设回购取用（周内峰值）', band:[[0,0],[500,60],[1000,100]],dir: 1, fmt:v=>v+' 亿' },
+  kre:         { name:'区域银行 KRE',            band:[[0,0],[-10,50],[-20,100]], dir:-1, fmt:v=>v.toFixed(2)+'%' },
+  bank_fail:   { name:'年内银行倒闭家数',         band:[[2,0],[8,50],[15,100]],   dir: 1, fmt:v=>v+' 家' },
+  bdc_disc:    { name:'BDC 中位数折价（6 大）',   band:[[-5,0],[-20,70],[-35,100]],dir:-1, fmt:v=>v.toFixed(1)+'%' },
+  bdc_disc_kbw:{ name:'BDC 中位数折价（全样本）', band:[[-10,0],[-30,70],[-45,100]],dir:-1,fmt:v=>v.toFixed(0)+'%' },
+  redeem_fill: { name:'赎回满足率（最低）',       band:[[100,0],[50,50],[25,100]], dir:-1, fmt:v=>v.toFixed(1)+'%' },
+  nonaccrual:  { name:'BDC 非应计率',            band:[[1,0],[5,60],[10,100]],    dir: 1, fmt:v=>v.toFixed(1)+'%' },
+  bdc_lev:     { name:'BDC 杠杆',                band:[[0.8,0],[1.3,60],[1.5,100]],dir: 1, fmt:v=>v.toFixed(2)+'x' },
+  aaa_clo:     { name:'AAA CLO（JAAA）',         band:[[0,0],[-1,50],[-2,100]],   dir:-1, fmt:v=>(v>=0?'+':'')+v.toFixed(2)+'%' },
+  loans:       { name:'杠杆贷款（BKLN）',         band:[[0,0],[-2,50],[-4,100]],   dir:-1, fmt:v=>(v>=0?'+':'')+v.toFixed(2)+'%' },
+  hy_oas:      { name:'高收益 OAS',              band:[[300,0],[500,50],[800,100]],dir: 1, fmt:v=>v+'bp' },
+  ccc_oas:     { name:'CCC 及以下 OAS',          band:[[600,0],[1100,50],[1800,100]],dir:1, fmt:v=>v+'bp' },
+  ig_oas:      { name:'投资级 OAS',              band:[[80,0],[130,50],[200,100]], dir: 1, fmt:v=>v+'bp' },
+  dc_reit:     { name:'数据中心 REIT（DLR）',     band:[[0,0],[-5,50],[-12,100]],  dir:-1, fmt:v=>v.toFixed(2)+'%' }
+};
+
+const DIMS = [
+  { key:'funding', name:'融资端',      w:0.25, color:'#58a6ff', items:['sofr_iorb','cp_tbill','srf'] },
+  { key:'bank',    name:'银行体系',    w:0.15, color:'#d29922', items:['kre','bank_fail'] },
+  { key:'private', name:'私募信贷',    w:0.30, color:'#f85149', items:['bdc_disc','bdc_disc_kbw','redeem_fill','nonaccrual','bdc_lev'] },
+  { key:'struct',  name:'结构化产品',  w:0.15, color:'#2ea043', items:['aaa_clo','loans'] },
+  { key:'public',  name:'公开信用',    w:0.15, color:'#a371f7', items:['hy_oas','ccc_oas','ig_oas'] }
+];
+
+/* ================= 分段线性归一化 ================= */
+function norm(v, band){
+  if (v === null || v === undefined || isNaN(v)) return null;
+  const xs = band.map(p=>p[0]);
+  const asc = xs[0] < xs[xs.length-1];
+  if (asc){ if(v<=xs[0]) return band[0][1]; if(v>=xs[xs.length-1]) return band[band.length-1][1]; }
+  else    { if(v>=xs[0]) return band[0][1]; if(v<=xs[xs.length-1]) return band[band.length-1][1]; }
+  for (let i=0;i<band.length-1;i++){
+    const [x1,y1]=band[i], [x2,y2]=band[i+1];
+    if ((v-x1)*(v-x2) <= 0) return y1 + (y2-y1)*(v-x1)/(x2-x1);
+  }
+  return null;
+}
+const statusOf = s => s==null ? {t:'无数据',c:C.dim}
+  : s<25 ? {t:'正常',c:C.ok} : s<45 ? {t:'关注',c:C.watch} : s<70 ? {t:'警戒',c:C.warn} : {t:'危机',c:C.crisis};
+
+/* ================= 逐周计分 ================= */
+function weekScore(row){
+  const s = {};
+  DIMS.forEach(d=>{
+    const vals = d.items.map(k=>norm(row[k], IND[k].band)).filter(x=>x!==null);
+    s[d.key] = vals.length ? vals.reduce((a,b)=>a+b,0)/vals.length : 0;
+  });
+  return s;
+}
+const HIST = WK.map(w=>{
+  const s = weekScore(w);
+  return { d:w.d, s, comp: DIMS.reduce((a,d)=>a + s[d.key]*d.w, 0) };
+});
+
+const score = HIST[N-1].s;
+const composite = HIST[N-1].comp;
+const compPrev = N > 1 ? HIST[N-2].comp : null;
+
+/* ================= 头部 ================= */
+document.getElementById('subline').textContent =
+  `数据截至 ${D.as_of}（${D.window_label}） · 周度序列 ${WK[0].d} 起共 ${N} 期 · 来源 FRED / NY Fed / ICE BofA / KBRA / 公开申报`;
+document.getElementById('upd').textContent =
+  '自动更新：每周一 08:00 · 下次 ' + D.next_update;
+
+/* ================= 综合分 ================= */
+const st = statusOf(composite);
+const compEl = document.getElementById('comp');
+compEl.textContent = Math.round(composite);
+compEl.style.color = st.c;
+const tagEl = document.getElementById('compTag');
+tagEl.textContent = st.t;
+tagEl.style.color = st.c;
+tagEl.style.background = st.c + '1f';
+document.getElementById('marker').style.left = Math.min(99, composite) + '%';
+
+const sorted = DIMS.slice().sort((a,b)=>score[b.key]-score[a.key]);
+const t1 = sorted[0], t2 = sorted[sorted.length-1];
+document.getElementById('tightest').innerHTML =
+  `${t1.name} <span style="color:${statusOf(score[t1.key]).c}">${Math.round(score[t1.key])}</span>`;
+document.getElementById('loosest').innerHTML =
+  `${t2.name} <span style="color:${statusOf(score[t2.key]).c}">${Math.round(score[t2.key])}</span>`;
+
+const pcEl = document.getElementById('prevComp');
+if (compPrev === null){ pcEl.textContent = '首期，下期起可对比'; }
+else {
+  const dv = composite - compPrev;
+  const col = dv > 0 ? C.crisis : dv < 0 ? C.ok : C.mut;
+  pcEl.innerHTML = `${Math.round(compPrev)} → <span style="color:${col}">${Math.round(composite)}</span>` +
+    `<span style="color:${col};margin-left:6px">(${dv>0?'+':''}${dv.toFixed(1)})</span>`;
+}
+
+/* ================= 维度卡 ================= */
+document.getElementById('dims').innerHTML = DIMS.map(d=>{
+  const s = score[d.key], sst = statusOf(s);
+  const past = HIST[Math.max(0, N-5)].s[d.key];      // 四周前
+  const dv = s - past;
+  const arrow = Math.abs(dv) < 0.8 ? '≈' : dv > 0 ? '↑' : '↓';
+  const acol  = Math.abs(dv) < 0.8 ? C.dim : dv > 0 ? C.crisis : C.ok;
+  return `<div class="dim">
+    <div class="n">${d.name} <span style="color:var(--dim)">·${Math.round(d.w*100)}%</span></div>
+    <div class="s" style="color:${sst.c}">${Math.round(s)}</div>
+    <div class="bar"><i style="width:${Math.min(100,s)}%;background:${sst.c}"></i></div>
+    <div class="t"><span style="color:${sst.c}">${sst.t}</span>
+      <span style="color:${acol};margin-left:6px">${arrow}${Math.abs(dv)<0.8?'':Math.abs(dv).toFixed(0)}</span>
+      <span style="color:var(--dim);font-size:10.5px;margin-left:4px">4 周</span></div>
+  </div>`;
+}).join('');
+
+/* ================= 雷达 ================= */
+new Chart(document.getElementById('radar'), {
+  type:'radar',
+  data:{
+    labels: DIMS.map(d=>d.name),
+    datasets:[
+      {   // 四周前做虚线参照
+        data: DIMS.map(d=>Math.round(HIST[Math.max(0,N-5)].s[d.key])),
+        borderColor:'rgba(136,148,166,.55)', borderWidth:1.4, borderDash:[4,4],
+        backgroundColor:'transparent', pointRadius:0
+      },
+      {
+        data: DIMS.map(d=>Math.round(score[d.key])),
+        borderColor: C.crisis, borderWidth:2,
+        backgroundColor:'rgba(248,81,73,.13)',
+        pointBackgroundColor: C.crisis, pointRadius:3.5, pointHoverRadius:5
+      }
+    ]
+  },
+  options:{
+    responsive:true, maintainAspectRatio:false,
+    plugins:{ legend:{display:false},
+      tooltip:{ callbacks:{ label:c=>`${c.datasetIndex===1?'本周':'四周前'} ${c.parsed.r}/100 · ${statusOf(c.parsed.r).t}` } } },
+    scales:{ r:{
+      min:0, max:100,
+      ticks:{ stepSize:25, color:C.dim, backdropColor:'transparent', font:{size:10} },
+      grid:{ color:'rgba(35,43,56,.9)' },
+      angleLines:{ color:'rgba(35,43,56,.9)' },
+      pointLabels:{ color:C.txt, font:{size:12.5} }
+    }}
+  }
+});
+
+/* ================= 趋势：综合 + 五维度 ================= */
+const zonePlugin = {
+  id:'zones',
+  beforeDatasetsDraw(c){
+    const y = c.scales.y, a = c.chartArea;
+    const bands = [[0,25,'rgba(46,160,67,.045)'],[25,45,'rgba(210,153,34,.05)'],
+                   [45,70,'rgba(240,136,62,.042)'],[70,100,'rgba(248,81,73,.05)']];
+    const ctx = c.ctx; ctx.save();
+    bands.forEach(([lo,hi,col])=>{
+      const y1 = y.getPixelForValue(hi), y2 = y.getPixelForValue(lo);
+      ctx.fillStyle = col; ctx.fillRect(a.left, y1, a.right-a.left, y2-y1);
+    });
+    ctx.setLineDash([3,4]); ctx.strokeStyle='rgba(120,132,150,.32)'; ctx.lineWidth=1;
+    [25,45,70].forEach(v=>{
+      const yy = y.getPixelForValue(v);
+      ctx.beginPath(); ctx.moveTo(a.left,yy); ctx.lineTo(a.right,yy); ctx.stroke();
+    });
+    ctx.restore();
+  }
+};
+
+const tLabels = WK.map(w=>w.d);
+new Chart(document.getElementById('trend'), {
+  type:'line',
+  data:{
+    labels: tLabels,
+    datasets: [
+      {
+        label:'综合', data: HIST.map(h=>+h.comp.toFixed(1)),
+        borderColor:'#ffffff', borderWidth:2.6, tension:.28,
+        pointRadius:0, pointHoverRadius:5, pointBackgroundColor:'#fff', order:0
+      },
+      ...DIMS.map(d=>({
+        label: d.name, data: HIST.map(h=>+h.s[d.key].toFixed(1)),
+        borderColor: d.color, borderWidth:1.7, tension:.28,
+        pointRadius:0, pointHoverRadius:4, pointBackgroundColor:d.color, order:1
+      }))
+    ]
+  },
+  options:{
+    responsive:true, maintainAspectRatio:false,
+    interaction:{ mode:'index', intersect:false },
+    layout:{ padding:{ top:6, right:8 } },
+    plugins:{
+      legend:{ position:'bottom', align:'start',
+        labels:{ color:C.mut, boxWidth:14, boxHeight:2, usePointStyle:false,
+                 font:{size:11.5}, padding:14,
+                 filter:it=>true } },
+      tooltip:{
+        backgroundColor:'rgba(18,23,31,.96)', borderColor:'#2b3546', borderWidth:1,
+        titleColor:'#e8edf5', bodyColor:'#c3ccd9', padding:10, titleFont:{size:12},
+        callbacks:{ label:c=>` ${c.dataset.label}  ${c.parsed.y}` }
+      }
+    },
+    scales:{
+      y:{ min:0, max:100, grid:{display:false},
+          ticks:{ color:C.dim, font:{size:10.5}, stepSize:25 }, border:{display:false} },
+      x:{ grid:{display:false}, border:{color:'#232b38'},
+          ticks:{ color:C.dim, font:{size:10.5}, maxRotation:0, autoSkip:false,
+                  callback:function(v,i){ return i % 2 === 0 ? this.getLabelForValue(v).slice(5) : ''; } } }
+    }
+  },
+  plugins:[zonePlugin]
+});
+
+/* ================= 趋势：核心指标 sparkline ================= */
+const SPARKS = ['sofr_iorb','srf','kre','bdc_disc','aaa_clo','loans','hy_oas','ccc_oas','ig_oas'];
+
+document.getElementById('sparks').innerHTML = SPARKS.map(k=>{
+  const ind = IND[k], cur = CUR[k], pv = PREV ? PREV[k] : null;
+  const sv = norm(cur, ind.band), sst = statusOf(sv);
+  let dt = '';
+  if (pv !== null && pv !== undefined){
+    const dv = cur - pv, worse = dv * ind.dir > 0;
+    const col = Math.abs(dv) < 1e-9 ? C.dim : worse ? C.crisis : C.ok;
+    const mag = Math.abs(dv) >= 10 ? Math.abs(dv).toFixed(0) : Math.abs(dv).toFixed(2).replace(/\.?0+$/,'');
+    dt = `<span style="color:var(--dim)">环比 </span><span style="color:${col}">${dv>0?'+':dv<0?'−':''}${mag}</span>`;
+  }
+  return `<div class="spk">
+    <div class="spk-t">${ind.name}</div>
+    <div class="spk-r"><span class="spk-v" style="color:${sst.c}">${ind.fmt(cur)}</span>
+      <span class="spk-d">${dt}</span></div>
+    <div class="spk-c"><canvas id="sp_${k}"></canvas></div>
+  </div>`;
+}).join('');
+
+SPARKS.forEach(k=>{
+  const ind = IND[k];
+  const vals = WK.map(w=>w[k]);
+  const last = vals[vals.length-1];
+  const col = statusOf(norm(last, ind.band)).c;
+  new Chart(document.getElementById('sp_'+k), {
+    type:'line',
+    data:{
+      labels: tLabels,
+      datasets:[{
+        data: vals,
+        borderColor: col, borderWidth:1.7, tension:.3,
+        fill:true, backgroundColor: col + '18',
+        pointRadius:0, pointHoverRadius:3.5, pointBackgroundColor: col
+      }]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      interaction:{ mode:'index', intersect:false },
+      layout:{ padding:{ top:4, bottom:0, left:0, right:2 } },
+      plugins:{
+        legend:{display:false},
+        tooltip:{
+          backgroundColor:'rgba(18,23,31,.96)', borderColor:'#2b3546', borderWidth:1,
+          titleColor:'#e8edf5', bodyColor:'#c3ccd9', padding:8, displayColors:false,
+          callbacks:{
+            title:c=>c[0].label,
+            label:c=>ind.fmt(c.parsed.y)
+          }
+        }
+      },
+      scales:{ x:{ display:false }, y:{ display:false, grace:'12%' } }
+    }
+  });
+});
+
+/* 视图切换 */
+function setView(v){
+  document.querySelectorAll('.seg button').forEach(b=>b.classList.toggle('on', b.dataset.v===v));
+  const core = v === 'core';
+  document.getElementById('viewDims').hidden = core;
+  document.getElementById('viewCore').hidden = !core;
+  document.getElementById('trHint').textContent = core
+    ? '大数字颜色＝该指标压力分档；环比标红＝压力上升，标绿＝压力缓解；下方缩略图为实际读数序列'
+    : '每周五一个读数；背景色带即 25 / 45 / 70 三档边界，白线为综合分，灰虚线为四周前';
+}
+document.querySelectorAll('.seg button').forEach(btn=>{
+  btn.addEventListener('click', ()=>setView(btn.dataset.v));
+});
+if (/[?&]view=core/.test(location.search)) setView('core');
+
+/* ================= 资本结构分层 ================= */
+const stackRows = D.stack;
+new Chart(document.getElementById('stack'), {
+  type:'bar',
+  data:{
+    labels: stackRows.map(r=>r.name),
+    datasets:[{ data: stackRows.map(r=>r.chg), backgroundColor:'#3d5a80',
+      borderWidth:0, borderRadius:2, barPercentage:.68 }]
+  },
+  options:{
+    indexAxis:'y', responsive:true, maintainAspectRatio:false,
+    layout:{ padding:{ right:56 } },
+    plugins:{ legend:{display:false}, tooltip:{ callbacks:{
+      label:c => (c.parsed.x>=0?'+':'') + c.parsed.x.toFixed(2) + '%'
+    }}},
+    scales:{
+      x:{ min:-8.4, max:1.4, grid:{color:'rgba(35,43,56,.7)'},
+          ticks:{ color:C.mut, font:{size:11}, callback:v=>v+'%' } },
+      y:{ grid:{display:false}, ticks:{ color:C.txt, font:{size:11.5} } }
+    }
+  },
+  plugins:[{
+    id:'lbl',
+    afterDatasetsDraw(c){
+      const x=c.ctx, m=c.getDatasetMeta(0);
+      x.save(); x.font='500 11px sans-serif'; x.textBaseline='middle';
+      m.data.forEach((b,i)=>{
+        const v=stackRows[i].chg;
+        x.fillStyle = v < -2 ? '#f0883e' : (v < 0 ? '#8894a6' : '#5fd07a');
+        x.textAlign = v>=0 ? 'left' : 'right';
+        x.fillText((v>=0?'+':'')+v.toFixed(2)+'%', b.x + (v>=0?7:-7), b.y);
+      });
+      x.restore();
+    }
+  }]
+});
+
+/* ================= 三个开关 ================= */
+const SW = [
+  { name:'AAA CLO 折价', cur:Math.abs(CUR.aaa_clo), limit:1, unit:'%',
+    now:Math.abs(CUR.aaa_clo).toFixed(2)+'%', desc:'优先级被重新定价 = 融资端断裂的开始' },
+  { name:'BDC 中位数折价', cur:Math.abs(CUR.bdc_disc), limit:20, unit:'%',
+    now:CUR.bdc_disc.toFixed(1)+'%', desc:'净值层确认，赎回压力自我强化' },
+  { name:'SOFR − IORB', cur:CUR.sofr_iorb, limit:10, unit:'bp',
+    now:CUR.sofr_iorb+'bp', desc:'回购市场由摩擦转为紧缩' }
+];
+document.getElementById('thrs').innerHTML = SW.map(s=>{
+  const pct = Math.min(100, s.cur/s.limit*100);
+  const col = pct>=100 ? C.crisis : pct>=60 ? C.warn : pct>=30 ? C.watch : C.ok;
+  return `<div class="thr">
+    <div class="top"><span>${s.name}</span>
+      <span><b style="color:${col}">${s.now}</b>
+      <span style="color:var(--dim)"> / 触发 ${s.limit}${s.unit}</span></span></div>
+    <div class="track"><i style="width:${pct}%;background:${col}"></i></div>
+    <div class="note">${s.desc}</div>
+  </div>`;
+}).join('');
+const triggered = SW.filter(s=>s.cur>=s.limit).length;
+document.getElementById('trig').textContent = `${triggered} / 3`;
+document.getElementById('verdict').textContent = triggered===0
+  ? '慢性挤兑进行中，急性断裂未启动'
+  : triggered===3 ? '融资端已断，进入 2008 式阶段'
+  : '部分开关触发，需提高警惕';
+document.getElementById('verdict').style.color = triggered===0 ? C.watch : C.crisis;
+
+/* ================= 指标矩阵 ================= */
+let rows = '';
+DIMS.forEach(d=>{
+  rows += `<tr class="grp"><td colspan="6">${d.name} · 权重 ${Math.round(d.w*100)}% · 维度压力 ${Math.round(score[d.key])}</td></tr>`;
+  d.items.forEach(k=>{
+    const ind = IND[k], cur = CUR[k], pv = PREV ? PREV[k] : null;
+    const s = norm(cur, ind.band), sst = statusOf(s);
+    let dltTxt = '—';
+    if (pv !== null && pv !== undefined){
+      const dv = cur - pv;
+      dltTxt = dv === 0 ? '持平'
+        : (dv>0?'+':'') + (Math.abs(dv) >= 10 ? Math.round(dv) : dv.toFixed(2).replace(/\.?0+$/,''));
+    }
+    rows += `<tr>
+      <td class="ind">${ind.name}</td>
+      <td class="num"><b>${ind.fmt(cur)}</b></td>
+      <td style="text-align:right;padding-right:16px;color:var(--mut);font-variant-numeric:tabular-nums">${dltTxt}</td>
+      <td><span class="mini"><i style="width:${Math.min(100,Math.max(0,s||0))}%;background:${sst.c}"></i></span></td>
+      <td><span class="pill" style="color:${sst.c};background:${sst.c}1f">${sst.t}</span></td>
+      <td style="color:var(--dim);font-size:11.5px">${NOTE[k]||''}</td>
+    </tr>`;
+  });
+});
+document.querySelector('#tbl tbody').innerHTML = rows;
+
+/* ================= 事件 ================= */
+document.getElementById('evs').innerHTML = D.events.map(e=>
+  `<div class="ev"><div class="d">${e.date.slice(5)}</div><div class="x">${e.text}</div></div>`
+).join('');
+
+/* ================= 页脚 ================= */
+const wsum = DIMS.map(d=>`${d.name} ${Math.round(d.w*100)}%`).join(' / ');
+const chg4 = composite - HIST[Math.max(0,N-5)].comp;
+document.getElementById('foot').innerHTML =
+  `评分方法：每个指标按预设阈值区间做分段线性归一化到 0–100（本页脚本内可查），维度分取该维度指标的算术平均，综合分按权重加权。<br>
+   权重：${wsum}。状态判定：&lt;25 正常、25–45 关注、45–70 警戒、&gt;70 危机。当前综合分 ${composite.toFixed(1)}，四周前 ${HIST[Math.max(0,N-5)].comp.toFixed(1)}。<br>
+   周度序列：${WK[0].d} → ${D.as_of}，共 ${N} 期，每期取周五收盘。利率与利差来自 FRED（SOFR、IORB、DTB3、CPF3M、ICE BofA OAS），常设回购取用来自纽约联储逐日操作结果，价格类来自日线收盘。<br>
+   口径说明：① 价格类指标（KRE / JAAA / BKLN / DLR / BIZD）采用滚动四周涨跌幅，与「近一月」含义一致；② 3M 票据利差两侧均取上月均值，以避免月度序列的前视偏差；③ BDC 折价为推算值——以 BIZD 价格对 9/30 季报 NAV 锚定后等比缩放，非各家 NAV 逐一点算；④ SRF 取用、赎回满足率、非应计率、银行倒闭家数为低频或事件型数据，未披露的周沿用最近一次报告值，趋势图上表现为阶梯而非逐周真实观测。<br>
+   数据缺口：数据中心 ABS 与 CLO 权益层价差无公开日频源，矩阵中以 DLR 与 AAA CLO 代理，建议以券商报价补足。本页仅为公开数据整理，不构成投资建议。`;
+</script>
+</body>
+</html>
