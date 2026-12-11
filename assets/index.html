@@ -132,7 +132,7 @@
       <h1>美国信贷压力看板 · 非银体系观察矩阵</h1>
       <div class="sub" id="subline">数据截至 —</div>
     </div>
-    <div class="badge"><span class="dot"></span><span id="upd">自动更新：每周一 08:00</span></div>
+    <div class="badge"><span class="dot"></span><span id="upd">手动更新</span></div>
   </header>
 
   <section class="hero">
@@ -311,7 +311,7 @@ const compPrev = N > 1 ? HIST[N-2].comp : null;
 document.getElementById('subline').textContent =
   `数据截至 ${D.as_of}（${D.window_label}） · 周度序列 ${WK[0].d} 起共 ${N} 期 · 来源 FRED / NY Fed / ICE BofA / KBRA / 公开申报`;
 document.getElementById('upd').textContent =
-  '自动更新：每周一 08:00 · 下次 ' + D.next_update;
+  '手动更新 · 下次建议 ' + D.next_update;
 
 /* ================= 综合分 ================= */
 const st = statusOf(composite);

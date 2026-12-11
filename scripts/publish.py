@@ -18,6 +18,7 @@ credit-market-assessment / 提交到资料库云端页面
 """
 
 import argparse
+import filecmp
 import json
 import os
 import re
@@ -56,11 +57,11 @@ def main():
     a = ap.parse_args()
 
     lib = lib_dir()
-    paths = ["data.js"] + (["index.html"] if a.html else [])
+    sources = [("data.js", a.data)] + ([("index.html", a.html)] if a.html else [])
 
     cmd = [sys.executable, os.path.join(lib, "prepare_page_edit.py"),
            "--node-id", a.node_id]
-    for p in paths:
+    for p, _ in sources:
         cmd += ["--path", p]
     out = run(cmd)
     m = re.search(r"KS_PAGE_EDIT_PREPARED\s+(\{.*\})", out)
@@ -70,20 +71,28 @@ def main():
     work, base = info["work_dir"], info.get("baseVersion")
     print(f"事务 {info.get('transactionId')}  基线版本 {base}  工作目录 {work}")
 
-    shutil.copy(a.data, os.path.join(work, "data.js"))
-    print(f"  写入 data.js（{os.path.getsize(a.data)} 字节）")
-    if a.html:
-        shutil.copy(a.html, os.path.join(work, "index.html"))
-        print(f"  写入 index.html（{os.path.getsize(a.html)} 字节）")
+    # 逐文件比对：prepare 已把云端现状铺到 work_dir，只有真正变了的才提交。
+    # 不能因为某一个文件没变就整体放弃——多文件提交时这是常见情形。
+    changed = []
+    for p, src in sources:
+        dst = os.path.join(work, p)
+        if os.path.isfile(dst) and filecmp.cmp(src, dst, shallow=False):
+            print(f"  {p} 无变化，跳过")
+            continue
+        shutil.copy(src, dst)
+        changed.append(p)
+        print(f"  写入 {p}（{os.path.getsize(src)} 字节）")
 
+    if not changed:
+        print("  全部产物无变化，无需提交。")
+        return 0
+
+    paths = changed
     check = [sys.executable, os.path.join(lib, "finalize_page_edit.py"),
              "--check-only", "--work-dir", work]
     for p in paths:
         check += ["--path", p]
     res = run(check)
-    if "没有变化" in res:
-        print("  本地与云端内容一致，无需提交。")
-        return 0
     if '"error"' in res or res.startswith("{"):
         raise SystemExit(f"自检未通过：{res}")
     print(res or "  自检通过")
