@@ -128,7 +128,9 @@ def nyfed_repo(limit=200):
 
 def prices(ticker):
     """stockanalysis 日线 -> [(date_str, close)] 升序"""
-    txt = http_get(STOCK_URL.format(t=ticker))
+    # 带时间戳绕过 CDN 缓存：收盘后几小时内源站仍在修订当日成交，
+    # 缓存版本会残留旧价（实测同一日 c 在 62.68 / 62.645 / 62.59 之间漂移）。
+    txt = http_get(STOCK_URL.format(t=ticker) + f"&_={int(time.time())}")
     doc = json.loads(txt)
     rows = doc.get("data") or []
     out = []
@@ -241,11 +243,17 @@ def main():
     cpf3m = grab("CPF3M", fred, "CPF3M")
 
     if sofr and iorb:
-        ds, sv = last_on_or_before(sofr, asof)
-        di, iv = last_on_or_before(iorb, asof)
-        diag["sofr"] = {"date": ds, "v": sv}
-        diag["iorb"] = {"date": di, "v": iv}
-        vals["sofr_iorb"] = round((sv - iv) * 100)
+        # 必须取「两序列都有值的最近一天」相减。各自取最新日会在加息/降息当周
+        # 把 SOFR(旧政策利率) 与 IORB(新政策利率) 错配，凭空造出 ±25bp 的假挤压。
+        common = [d for d in sofr if d in iorb and d <= asof]
+        if common:
+            cd = max(common)
+            sv, iv = sofr[cd], iorb[cd]
+            diag["sofr"] = {"date": cd, "v": sv}
+            diag["iorb"] = {"date": cd, "v": iv}
+            vals["sofr_iorb"] = round((sv - iv) * 100)
+        else:
+            warnings.append("sofr_iorb 在 as_of 之前无共同日期，已跳过")
 
     # 3M 票据利差：两侧统一取上一个已结束月份的均值，避免前视偏差与错期
     if cpf3m and dtb3:

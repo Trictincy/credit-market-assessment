@@ -529,6 +529,12 @@ if (/[?&]view=core/.test(location.search)) setView('core');
 
 /* ================= 资本结构分层 ================= */
 const stackRows = D.stack;
+/* 横轴按数据自适应：写死范围会在单周跌幅超过 8% 时把柱条和标签裁掉。
+   边界取整到整数，且为负向预留约 14% 宽度放百分比标签，避免压住标的名称。 */
+const _sv = stackRows.map(r=>r.chg);
+const _sLo = Math.min(0, ..._sv), _sHi = Math.max(0, ..._sv);
+const _sPad = Math.max(1, Math.max(Math.abs(_sLo), Math.abs(_sHi)) * 0.14);
+const SX = { min: Math.floor(_sLo - _sPad), max: Math.ceil(_sHi + _sPad) };
 new Chart(document.getElementById('stack'), {
   type:'bar',
   data:{
@@ -543,8 +549,9 @@ new Chart(document.getElementById('stack'), {
       label:c => (c.parsed.x>=0?'+':'') + c.parsed.x.toFixed(2) + '%'
     }}},
     scales:{
-      x:{ min:-8.4, max:1.4, grid:{color:'rgba(35,43,56,.7)'},
-          ticks:{ color:C.mut, font:{size:11}, callback:v=>v+'%' } },
+      x:{ min:SX.min, max:SX.max, grid:{color:'rgba(35,43,56,.7)'},
+          ticks:{ color:C.mut, font:{size:11}, maxTicksLimit:7,
+                  callback:v=>Number.isInteger(v)?v+'%':'' } },
       y:{ grid:{display:false}, ticks:{ color:C.txt, font:{size:11.5} } }
     }
   },
